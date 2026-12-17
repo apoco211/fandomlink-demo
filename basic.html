@@ -588,6 +588,46 @@ body.admin-mode .nav-btn.active{background:#e5e7eb;color:#111827}
 .ref-search{background:#f9fafb}
 .preview-banner{background:#f5f7ff;border-color:#d6def2}
 .sim-card{background:#f5f7ff;border-color:#c7d4f2}
+
+/* ---------- 20초 사용법 영상 버튼 (가게 안내 헤더) ---------- */
+.hero-video{position:relative;display:flex;align-items:center;gap:11px;width:100%;margin-top:12px;padding:11px 14px;border:1px solid #d6def2;border-radius:14px;background:linear-gradient(120deg,#ffffff,#eef3ff);color:var(--primary-d);text-align:left;overflow:hidden;box-shadow:0 4px 12px rgba(37,87,214,.08)}
+.hero-video .hv-ico{width:38px;height:38px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;background:var(--primary);color:#fff;font-size:14px;line-height:1;padding-left:2px}
+.hero-video .hv-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.hero-video .hv-txt b{font-size:15.5px;font-weight:800;letter-spacing:-0.02em;line-height:1.25;white-space:nowrap;color:var(--ink)}
+.hero-video .hv-txt small{font-size:11.5px;font-weight:700;color:#5b6b86;line-height:1.2;white-space:nowrap}
+.hero-video .hv-go{margin-left:auto;flex:0 0 auto;font-size:11px;font-weight:800;color:var(--primary-d);background:#fff;border-radius:999px;padding:5px 9px;border:1px solid #d6def2;white-space:nowrap}
+.hero-video::after{content:"";position:absolute;top:-40%;bottom:-40%;left:-45%;width:22%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.9),rgba(255,255,255,0));transform:skewX(-14deg);animation:hvSweep 4.2s ease-in-out infinite}
+@keyframes hvSweep{0%{left:-45%}48%{left:125%}100%{left:125%}}
+@media (prefers-reduced-motion: reduce){ .hero-video::after{animation:none;display:none} }
+
+/* ---------- 접기/펼치기 (긴 이용 안내) ---------- */
+.fold{margin-top:11px;border-top:1px dashed var(--line);padding-top:4px}
+.fold > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;font-size:13px;font-weight:800;color:var(--ink2)}
+.fold > summary::-webkit-details-marker{display:none}
+.fold > summary::marker{content:""}
+.fold .fold-cue{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--primary-d);background:var(--primary-soft);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.fold .fold-cue .chev{display:inline-block;transition:transform .18s ease;font-size:9px}
+.fold[open] > summary .fold-cue .chev{transform:rotate(180deg)}
+.fold[open] > summary .fold-cue .cue-open{display:none}
+.fold:not([open]) > summary .fold-cue .cue-close{display:none}
+.fold-body{padding-top:2px}
+
+/* ---------- 20초 사용법 영상 모달 ---------- */
+.vmodal{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:14px}
+.vmodal-back{position:absolute;inset:0;background:rgba(17,24,39,.76);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.vmodal-card{position:relative;display:flex;flex-direction:column;width:100%;max-width:404px;max-height:calc(100dvh - 28px);background:#0f172a;border:1px solid rgba(255,255,255,.14);border-radius:20px;overflow:hidden;box-shadow:0 26px 64px rgba(0,0,0,.6);animation:vmodalIn .22s ease-out}
+@keyframes vmodalIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.vmodal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px 11px 15px;background:#111827;border-bottom:1px solid rgba(255,255,255,.08);color:#f9fafb}
+.vmodal-head b{display:block;font-size:14.5px;font-weight:800;letter-spacing:-0.02em}
+.vmodal-head span{display:block;margin-top:2px;font-size:11.5px;font-weight:700;color:#9ca3af}
+.vmodal-x{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:15px;line-height:1;display:grid;place-items:center}
+.vmodal-body{position:relative;background:#000;display:flex;align-items:center;justify-content:center;min-height:160px}
+.vmodal-body video{display:block;width:100%;height:auto;max-height:calc(100dvh - 120px);background:#000}
+.vmodal-foot{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:#111827;color:#9ca3af;font-size:11.5px;font-weight:700;border-top:1px solid rgba(255,255,255,.07);text-align:center}
+.vmodal-fallback{padding:24px 20px;text-align:center;color:#e5e7eb;font-size:13px;line-height:1.6}
+.vmodal-fallback .vf-emoji{font-size:30px;line-height:1;margin-bottom:8px}
+.vmodal-fallback b{display:block;margin-bottom:6px;font-size:15px;color:#bfd3ff}
+.vmodal-fallback a{display:inline-block;margin-top:12px;padding:9px 14px;border-radius:11px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#dbe7ff;font-weight:800;font-size:12.5px;text-decoration:none}
 </style>
 </head>
 <body>
@@ -643,6 +683,27 @@ body.admin-mode .nav-btn.active{background:#e5e7eb;color:#111827}
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="vmodal" id="videoModal" hidden role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
+  <div class="vmodal-back" data-action="close-video"></div>
+  <div class="vmodal-card">
+    <div class="vmodal-head">
+      <div><b id="videoModalTitle">20초 사용법</b><span>보기만 하면 바로 이해돼요</span></div>
+      <button class="vmodal-x" type="button" data-action="close-video" aria-label="영상 닫기">✕</button>
+    </div>
+    <div class="vmodal-body">
+      <video id="guideVideo" src="./guest-guide-20s.mp4" poster="./guest-guide-20s-poster.jpg" controls playsinline preload="none" aria-label="20초 사용법 영상"></video>
+      <div class="vmodal-fallback" id="videoFallback" hidden>
+        <div class="vf-emoji" aria-hidden="true">🎬</div>
+        <b>아직 영상 파일이 없어요</b>
+        같은 폴더에 <b style="display:inline">guest-guide-20s.mp4</b> 파일을 넣으면 이 버튼에서 바로 재생돼요.<br>
+        지금은 아래 안내 순서대로 이용해 주세요.
+        <br><a href="./guest-guide-20s.mp4" target="_blank" rel="noopener">영상 주소로 열어 보기</a>
+      </div>
+    </div>
+    <div class="vmodal-foot">🎬 20초면 충분해요 · 소리 켜고 보세요</div>
+  </div>
+</div>
 <noscript><p style="text-align:center;padding:20px">이 데모는 JavaScript가 필요합니다.</p></noscript>
 
 <script>
@@ -983,6 +1044,11 @@ function basicHead(){
         '<span class="basic-chip">📱 식탁 QR로 열기</span>' +
         '<span class="basic-chip">🕚 영업 중 · 22:00까지</span>' +
       '</div>' +
+      '<button class="hero-video" type="button" data-action="open-video" aria-label="20초 사용법 영상 보기">' +
+        '<span class="hv-ico" aria-hidden="true">▶</span>' +
+        '<span class="hv-txt"><b>20초 사용법 영상 보기</b><small>글 안 읽어도 20초면 끝나요</small></span>' +
+        '<span class="hv-go" aria-hidden="true">영상</span>' +
+      '</button>' +
     '</div>' +
   '</section>';
 }
@@ -1066,13 +1132,19 @@ function homeGuide(){
   return '<section class="card guide">' +
     '<div class="sec-head"><h2>지인 소개 프로그램</h2><span class="pill brick">4단계</span></div>' +
     '<p class="benefit-line" id="homeBenefit"><span aria-hidden="true">🎁</span><span><b>소개 혜택</b> ' + esc(content().referralLine) + '</span></p>' +
-    '<ol class="steps">' +
-      '<li><b>1 첫 참여 10%</b><span>식탁 QR로 열기 → <b>내 이름·내 번호</b>를 직접 입력 → 즉시 쿠폰 + 정식 소개자 등록</span></li>' +
-      '<li><b>2 친구에게 공유</b><span>내 링크·QR을 공유 → 친구 링크로 열기 → 소개자(이름+뒷4자리)를 <b>1명만</b> 확인 후 <b>본인 이름만</b> 입력 (전화번호 없음)</span></li>' +
-      '<li><b>3 방문·결제 확인</b><span>친구가 매장에서 할인 화면 제시 → 카운터에서 원탭 확인</span></li>' +
-      '<li><b>4 정식 소개자 &amp; 트리</b><span>친구가 원하면 본인 번호로 승격 → 내 소개 트리(1·2단계)가 열리고, 게이지는 1단계만 합산</span></li>' +
-    '</ol>' +
-    '<p class="privacy-note">🛡 타인의 전화번호를 대리 입력하는 칸은 어디에도 없어요. 모든 정보는 본인 손으로만 입력합니다.</p>' +
+    '<button class="btn ghost-primary small block" type="button" data-action="open-video" aria-label="20초 사용법 영상 보기">▶ 20초 사용법 영상 보기</button>' +
+    '<details class="fold" id="guideFold">' +
+      '<summary>이용 안내 자세히 보기<span class="fold-cue"><span class="cue-open">펼치기</span><span class="cue-close">접기</span><span class="chev" aria-hidden="true">▼</span></span></summary>' +
+      '<div class="fold-body">' +
+        '<ol class="steps">' +
+          '<li><b>1 첫 참여 10%</b><span>식탁 QR로 열기 → <b>내 이름·내 번호</b>를 직접 입력 → 즉시 쿠폰 + 정식 소개자 등록</span></li>' +
+          '<li><b>2 친구에게 공유</b><span>내 링크·QR을 공유 → 친구 링크로 열기 → 소개자(이름+뒷4자리)를 <b>1명만</b> 확인 후 <b>본인 이름만</b> 입력 (전화번호 없음)</span></li>' +
+          '<li><b>3 방문·결제 확인</b><span>친구가 매장에서 할인 화면 제시 → 카운터에서 원탭 확인</span></li>' +
+          '<li><b>4 정식 소개자 &amp; 트리</b><span>친구가 원하면 본인 번호로 승격 → 내 소개 트리(1·2단계)가 열리고, 게이지는 1단계만 합산</span></li>' +
+        '</ol>' +
+        '<p class="privacy-note">🛡 타인의 전화번호를 대리 입력하는 칸은 어디에도 없어요. 모든 정보는 본인 손으로만 입력합니다.</p>' +
+      '</div>' +
+    '</details>' +
   '</section>';
 }
 function demoFoot(){
@@ -2043,6 +2115,12 @@ document.addEventListener('click', function(e){
     case 'open-join':
       openJoinSheet();
       break;
+    case 'open-video':
+      openVideoModal();
+      break;
+    case 'close-video':
+      closeVideoModal();
+      break;
     case 'close-sheet':
       closeSheetAndSettle();
       break;
@@ -2166,6 +2244,35 @@ document.addEventListener('change', function(e){
   if(id.indexOf('joinConsent') === 0){ var je = $('#joinErr'); if(je) je.textContent = ''; }
   if(id.indexOf('promoteConsent') === 0){ var pe = $('#promoteErr'); if(pe) pe.textContent = ''; }
 });
+/* ============================================================
+   20초 사용법 영상 모달
+   ============================================================ */
+var videoModalEl = $('#videoModal');
+var guideVideoEl = $('#guideVideo');
+function openVideoModal(){
+  if(!videoModalEl || !guideVideoEl) return;
+  videoModalEl.hidden = false;
+  document.body.classList.add('no-scroll');
+  try{ guideVideoEl.load(); }catch(e){}
+  var pr = guideVideoEl.play();
+  if(pr && typeof pr.catch === 'function'){ pr.catch(function(){ /* 사용자가 재생 버튼을 누르면 재생 */ }); }
+  var x = videoModalEl.querySelector('.vmodal-x');
+  if(x && x.focus) x.focus();
+}
+function closeVideoModal(){
+  if(!videoModalEl || videoModalEl.hidden) return;
+  videoModalEl.hidden = true;
+  document.body.classList.remove('no-scroll');
+  if(guideVideoEl){ try{ guideVideoEl.pause(); }catch(e){} }
+}
+if(guideVideoEl){
+  guideVideoEl.addEventListener('error', function(){
+    var fb = $('#videoFallback');
+    if(fb){ fb.hidden = false; }
+    guideVideoEl.hidden = true;
+  });
+}
+
 var sheetBackEl = $('#sheetBack');
 if(sheetBackEl){
   sheetBackEl.addEventListener('click', function(e){
@@ -2173,7 +2280,7 @@ if(sheetBackEl){
   });
 }
 document.addEventListener('keydown', function(e){
-  if(e.key === 'Escape'){ closeSheetAndSettle(); return; }
+  if(e.key === 'Escape'){ if(videoModalEl && !videoModalEl.hidden){ closeVideoModal(); return; } closeSheetAndSettle(); return; }
   var tg = e.target;
   if(e.key === 'Enter' && tg && (tg.id === 'refName' || tg.id === 'refLast4')){
     e.preventDefault();
