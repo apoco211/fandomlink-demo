@@ -522,6 +522,14 @@ body.admin-mode .nav-badge{border-color:#1e1611;background:#e07a3e}
 .toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 26px + env(safe-area-inset-bottom));transform:translate(-50%, 10px);background:#241b15;color:#fff;font-size:13.5px;font-weight:700;padding:11px 16px;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);z-index:80;opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;max-width:min(92vw, 480px);text-align:center;line-height:1.45}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(min-width:720px){ .toast{bottom:104px} }
+/* ---------- 소개 혜택 한 줄 + 공지·혜택 직접 수정 ---------- */
+.benefit-line{display:flex;gap:8px;align-items:flex-start;background:#fbf4ea;border:1px solid #eddfcd;border-radius:13px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:var(--ink2);line-height:1.5}
+.benefit-line > span:first-child{flex:0 0 auto;font-size:15px;line-height:1.3}
+.benefit-line b{color:var(--primary-d);margin-right:4px}
+.invite-chip{display:inline-flex;margin-bottom:8px}
+.edit-grid{display:grid;gap:0 12px}
+@media(min-width:760px){ .edit-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px} }
+.edit-card .field input[type=text]{min-height:46px;font-size:15px}
 </style>
 </head>
 <body>
@@ -602,6 +610,31 @@ var MENU = [
 ];
 var KEY = 'referral-live-demo-v2';
 var GOAL = 10;
+/* 사장님이 관리자 화면에서 직접 수정하는 공지·혜택 문구 (기본값) */
+var DEFAULT_CONTENT = {
+  noticeTitle: '주말 한정 신메뉴 · 한우 라구 파스타 출시',
+  noticeBody: '지인 소개 이벤트 진행 중! 친구와 함께 오시면 둘 다 10% 할인돼요.',
+  firstTitle: '소개 프로그램 참여하고 첫 10% 할인받기',
+  firstBody: '내 이름과 내 번호만 직접 입력하면 즉시 쿠폰 발급 + 정식 소개자 등록!',
+  referralLine: '친구가 내 링크로 열어 첫 방문·결제하면 1단계 실적 1건! 1단계 10명이 모이면 3만 원 상품권을 드려요.'
+};
+var CONTENT_KEYS = ['noticeTitle', 'noticeBody', 'firstTitle', 'firstBody', 'referralLine'];
+function defaultContent(){
+  var d = {};
+  CONTENT_KEYS.forEach(function(k){ d[k] = DEFAULT_CONTENT[k]; });
+  return d;
+}
+function normalizeContent(c){
+  var d = defaultContent();
+  if(c && typeof c === 'object'){
+    CONTENT_KEYS.forEach(function(k){
+      if(typeof c[k] === 'string' && c[k].trim()) d[k] = c[k].trim();
+    });
+  }
+  return d;
+}
+function content(){ return (state && state.content) ? state.content : defaultContent(); }
+function highlightBenefit(s){ return esc(s).replace(/10%/g, '<em>10%</em>'); }
 var AVATAR_PALETTE = [
   ['#f6d8c9','#8f3520'], ['#dcebd4','#2f6b3f'], ['#d9e4f4','#2f4f7f'], ['#f5e2c0','#7a541b'],
   ['#ecdaf0','#6a3d78'], ['#d6ecec','#256464'], ['#f4dbe2','#8a3150']
@@ -678,6 +711,7 @@ var lastFocus = null;
 var toastTimer = null;
 var lastConfirmedId = null;
 var resetArmTimer = null;
+var contentResetArmTimer = null;
 var adminUnlocked = false;   // 세션 내 잠금 해제 상태 (저장하지 않음)
 var adminPending = false;    // ?admin=1 진입 후 PIN 입력 대기
 var ro = null;
@@ -716,7 +750,7 @@ function seedState(){
     mem('m_kang', '강도윤', '010-8823-5530', 'formal', 'm_kim', 4*D,      { code:'K4M8', confirmedAgo: 2*H }),
     mem('m_bae',  '배수아', null,             'friend', 'm_kim', 30*60000, { code:'L7N2' })
   ];
-  return { version: 2, seededAt: now, session: { userId: null }, members: members };
+  return { version: 2, seededAt: now, session: { userId: null }, members: members, content: defaultContent(), contentUpdatedAt: null };
 }
 function loadState(){
   try{
@@ -724,6 +758,8 @@ function loadState(){
     if(!raw) return null;
     var s = JSON.parse(raw);
     if(!s || s.version !== 2 || !Array.isArray(s.members) || !s.session) return null;
+    s.content = normalizeContent(s.content);
+    if(typeof s.contentUpdatedAt !== 'number') s.contentUpdatedAt = null;
     return s;
   }catch(e){ return null; }
 }
@@ -887,7 +923,7 @@ function homeHero(){
   return '<section class="hero">' +
     '<div class="hero-dish" aria-hidden="true">🍝</div>' +
     '<div class="hero-top">' +
-      '<span class="hero-chip">📱 매장 식탁 QR로 입장</span>' +
+      '<span class="hero-chip">📱 식탁 QR로 열기</span>' +
       '<span class="hero-chip">🕚 영업 중 · 22:00까지</span>' +
     '</div>' +
     '<div class="hero-eyebrow">연남동 수제 파스타 &amp; 스테이크</div>' +
@@ -905,8 +941,8 @@ function homeJoinCard(){
     '<span class="join-ribbon">지인 소개 프로그램 · 연남점</span>' +
     '<div class="join-body">' +
       '<div class="join-copy">' +
-        '<h2>소개 프로그램 참여하고<br> 첫 <em>10%</em> 할인받기</h2>' +
-        '<p>내 이름과 내 번호만 <b>직접</b> 입력하면 즉시 쿠폰 발급 + 정식 소개자 등록!</p>' +
+        '<h2>' + highlightBenefit(content().firstTitle) + '</h2>' +
+        '<p>' + esc(content().firstBody) + '</p>' +
       '</div>' +
       '<div class="join-stamp" aria-hidden="true"><span>첫 방문</span><b>10<small>%</small></b><span>OFF</span></div>' +
     '</div>' +
@@ -958,10 +994,11 @@ function homeStatusCard(u){
   '</section>';
 }
 function homeNotice(){
-  return '<section class="notice-card">' +
+  var c = content();
+  return '<section class="notice-card" id="homeNotice">' +
     '<span class="notice-tag">📢 공지</span>' +
-    '<div class="notice-body"><b>주말 한정 신메뉴 · 한우 라구 파스타 출시</b>' +
-    '<p>지인 소개 이벤트 진행 중! 친구와 함께 오시면 둘 다 10% 할인돼요.</p></div>' +
+    '<div class="notice-body"><b>' + esc(c.noticeTitle) + '</b>' +
+    '<p>' + esc(c.noticeBody) + '</p></div>' +
   '</section>';
 }
 function homeMenu(){
@@ -996,9 +1033,10 @@ function homeStoreInfo(){
 function homeGuide(){
   return '<section class="card guide">' +
     '<div class="sec-head"><h2>지인 소개 프로그램</h2><span class="pill brick">4단계</span></div>' +
+    '<p class="benefit-line" id="homeBenefit"><span aria-hidden="true">🎁</span><span><b>소개 혜택</b> ' + esc(content().referralLine) + '</span></p>' +
     '<ol class="steps">' +
-      '<li><b>1 첫 참여 10%</b><span>식탁 QR로 <b>내 이름·내 번호</b>를 직접 입력 → 즉시 쿠폰 + 정식 소개자 등록</span></li>' +
-      '<li><b>2 친구에게 공유</b><span>내 링크·QR을 공유 → 친구는 소개자(이름+뒷4자리)를 <b>1명만</b> 확인 후 <b>본인 이름만</b> 입력 (전화번호 없음)</span></li>' +
+      '<li><b>1 첫 참여 10%</b><span>식탁 QR로 열기 → <b>내 이름·내 번호</b>를 직접 입력 → 즉시 쿠폰 + 정식 소개자 등록</span></li>' +
+      '<li><b>2 친구에게 공유</b><span>내 링크·QR을 공유 → 친구 링크로 열기 → 소개자(이름+뒷4자리)를 <b>1명만</b> 확인 후 <b>본인 이름만</b> 입력 (전화번호 없음)</span></li>' +
       '<li><b>3 방문·결제 확인</b><span>친구가 매장에서 할인 화면 제시 → 카운터에서 원탭 확인</span></li>' +
       '<li><b>4 정식 소개자 &amp; 트리</b><span>친구가 원하면 본인 번호로 승격 → 내 소개 트리(1·2단계)가 열리고, 게이지는 1단계만 합산</span></li>' +
     '</ol>' +
@@ -1007,7 +1045,7 @@ function homeGuide(){
 }
 function demoFoot(){
   return '<footer class="demo-foot">' +
-    '<p class="demo-limits">시연용 단일 웹앱(localStorage 기반 · 실제 납품 시 매장별 DB 연동)</p>' +
+    '<p class="demo-limits">시연용 단일 웹앱 · localStorage 기반 (실제 납품 시 매장별 DB 연동)</p>' +
     '<p>시연용 데모입니다 · 실제 결제·개인정보 수집 없음<br>모든 데이터는 이 브라우저(localStorage)에만 저장돼요.</p>' +
     '<button class="link-btn" type="button" data-action="open-tools">데모 도구 · 계정 전환 · 초기화</button>' +
   '</footer>';
@@ -1103,7 +1141,7 @@ function viewCoupon(){
       '<section class="card empty-card">' +
         '<div class="empty-emoji" aria-hidden="true">🎟</div>' +
         '<h2>아직 참여 전이에요</h2>' +
-        '<p>매장 식탁 QR로 들어오셨다면 <b>‘소개 프로그램 참여하고 첫 10% 할인받기’</b>를 눌러 내 이름·내 번호만 직접 입력해 주세요. 즉시 10% 할인권이 발급돼요.</p>' +
+        '<p>매장 식탁 QR로 열었다면 <b>‘소개 프로그램 참여하고 첫 10% 할인받기’</b>를 눌러 내 이름·내 번호만 직접 입력해 주세요. 즉시 10% 할인권이 발급돼요.</p>' +
         '<button class="btn primary" type="button" data-action="open-join">참여하고 첫 10% 할인받기</button>' +
       '</section>' +
       couponHowto() +
@@ -1327,7 +1365,7 @@ function shareHowCard(){
   return '<section class="card" style="margin-top:14px">' +
     '<div class="sec-head"><h2>친구는 이렇게 참여해요</h2></div>' +
     '<ol class="mini-steps">' +
-      '<li>내 소개 링크(또는 QR)를 연다</li>' +
+      '<li><b>친구 링크로 열기</b> — 내 소개 링크(또는 QR)를 연다</li>' +
       '<li>소개자를 확인한다 — <b>이름 + 전화번호 뒷4자리</b></li>' +
       '<li><b>본인 이름만</b> 입력한다 (친구 전화번호 입력 없음!)</li>' +
       '<li>소개 10% 할인권이 즉시 발급된다</li>' +
@@ -1448,6 +1486,7 @@ function viewInvite(){
       '<button class="link-btn" type="button" data-action="leave-invite">← ' + (u ? '내 화면으로 돌아가기' : '매장 앱 홈으로') + '</button>' +
     '</div>' +
     '<section class="invite-hero">' +
+      '<span class="hero-chip invite-chip">🔗 친구 링크로 열기</span>' +
       '<div class="eyebrow">지인 소개 링크 · 동네 미식가 연남점</div>' +
       '<h1>' + (refValid ? esc(refValid.name) + ' 님이 <br>10% 할인권을 보냈어요' : '친구에게서 <br>10% 할인권을 받았어요') + '</h1>' +
       '<p>전화번호 입력 없이 <b>내 이름만</b> 적으면 소개 10% 할인권이 바로 발급돼요.</p>' +
@@ -1497,6 +1536,34 @@ function lookupReferrer(){
 /* ============================================================
    사장님 관리자
    ============================================================ */
+function contentEditCard(){
+  var c = content();
+  var saved = state.contentUpdatedAt ? ('마지막 저장: ' + fmtDayTime(state.contentUpdatedAt)) : '아직 수정한 적 없어요 · 기본값 사용 중';
+  return '<section class="card edit-card" id="contentEditCard">' +
+    '<div class="sec-head"><h2>📝 공지·혜택 직접 수정</h2><span class="pill brick">사장님 직접 수정</span></div>' +
+    '<p class="micro" style="margin-top:0;margin-bottom:10px">가게 공지와 첫 방문·소개 혜택 문구를 직접 고쳐 <b>저장</b>하면 <b>손님 홈 화면에 즉시 반영</b>돼요. 수정한 문구는 이 브라우저(localStorage)에 저장됩니다.</p>' +
+    '<form data-form="content" novalidate>' +
+      '<div class="edit-grid">' +
+        '<div class="field"><label for="editNoticeTitle">가게 공지 · 제목</label>' +
+          '<input id="editNoticeTitle" type="text" maxlength="60" value="' + esc(c.noticeTitle) + '" autocomplete="off"></div>' +
+        '<div class="field"><label for="editNoticeBody">가게 공지 · 내용</label>' +
+          '<input id="editNoticeBody" type="text" maxlength="120" value="' + esc(c.noticeBody) + '" autocomplete="off"></div>' +
+        '<div class="field"><label for="editFirstTitle">첫 방문 혜택 · 제목</label>' +
+          '<input id="editFirstTitle" type="text" maxlength="60" value="' + esc(c.firstTitle) + '" autocomplete="off"></div>' +
+        '<div class="field"><label for="editFirstBody">첫 방문 혜택 · 설명</label>' +
+          '<input id="editFirstBody" type="text" maxlength="120" value="' + esc(c.firstBody) + '" autocomplete="off"></div>' +
+        '<div class="field" style="grid-column:1/-1"><label for="editReferralLine">소개 혜택 문구</label>' +
+          '<input id="editReferralLine" type="text" maxlength="120" value="' + esc(c.referralLine) + '" autocomplete="off"></div>' +
+      '</div>' +
+      '<p class="form-err" id="contentErr" role="alert"></p>' +
+      '<div class="btn-row" style="margin-top:12px">' +
+        '<button class="btn primary" type="submit">저장하고 손님 홈 화면에 반영</button>' +
+        '<button class="btn sub" type="button" data-action="reset-content">기본값 복원</button>' +
+      '</div>' +
+      '<p class="micro" id="contentSavedInfo">' + esc(saved) + ' · 손님 홈의 공지 · 첫 방문 혜택 · 소개 혜택 영역에 표시됩니다.</p>' +
+    '</form>' +
+  '</section>';
+}
 function viewAdmin(){
   var pend = pendingMembers();
   var conf = confirmedMembers();
@@ -1565,6 +1632,7 @@ function viewAdmin(){
         '<div class="kpi"><span>누적 소개 연결</span><div class="num"><b>' + linkCount + '</b><small>건</small></div></div>' +
       '</div>' +
     '</section>' +
+    contentEditCard() +
     '<div class="admin-grid">' +
       '<div class="admin-col">' +
         '<section class="card">' +
@@ -1606,7 +1674,7 @@ function viewAdmin(){
             '<button class="btn danger-soft small" type="button" data-action="reset-demo">' + resetText + '</button>' +
           '</div>' +
           '<p class="micro">시연용 데모입니다 · 실제 결제·개인정보 수집 없음 · 모든 데이터는 이 브라우저에만 저장됩니다.</p>' +
-          '<p class="demo-limits">시연용 단일 웹앱(localStorage 기반 · 실제 납품 시 매장별 DB 연동)</p>' +
+          '<p class="demo-limits">시연용 단일 웹앱 · localStorage 기반 (실제 납품 시 매장별 DB 연동)</p>' +
         '</section>' +
       '</div>' +
     '</div>' +
@@ -1724,6 +1792,48 @@ function closeSheetAndSettle(){
 /* ============================================================
    동작(액션)
    ============================================================ */
+function submitContent(){
+  var ids = { noticeTitle:'#editNoticeTitle', noticeBody:'#editNoticeBody', firstTitle:'#editFirstTitle', firstBody:'#editFirstBody', referralLine:'#editReferralLine' };
+  var labels = { noticeTitle:'가게 공지 제목', noticeBody:'가게 공지 내용', firstTitle:'첫 방문 혜택 제목', firstBody:'첫 방문 혜택 설명', referralLine:'소개 혜택 문구' };
+  var errEl = $('#contentErr');
+  if(errEl) errEl.textContent = '';
+  var vals = {}, firstEmpty = null;
+  for(var k in ids){
+    var el = $(ids[k]);
+    if(!el) return;
+    var v = el.value.trim();
+    if(!v && !firstEmpty) firstEmpty = { el: el, k: k };
+    vals[k] = v;
+  }
+  if(firstEmpty){
+    if(errEl) errEl.textContent = labels[firstEmpty.k] + '을(를) 입력해 주세요.';
+    try{ firstEmpty.el.focus({ preventScroll: true }); }catch(e){}
+    return;
+  }
+  state.content = normalizeContent(vals);
+  state.contentUpdatedAt = Date.now();
+  saveState();
+  render();
+  toast('공지·혜택 문구가 손님 홈 화면에 반영됐어요');
+}
+function handleResetContent(btn){
+  if(!btn.dataset.armed){
+    btn.dataset.armed = '1';
+    if(!btn.dataset.label) btn.dataset.label = btn.textContent;
+    btn.textContent = '한 번 더 누르면 기본값으로 복원돼요';
+    clearTimeout(contentResetArmTimer);
+    contentResetArmTimer = setTimeout(function(){
+      if(btn && btn.dataset){ delete btn.dataset.armed; btn.textContent = btn.dataset.label; }
+    }, 3500);
+    return;
+  }
+  clearTimeout(contentResetArmTimer);
+  state.content = defaultContent();
+  state.contentUpdatedAt = Date.now();
+  saveState();
+  render();
+  toast('공지·혜택 문구를 기본값으로 복원했어요');
+}
 function submitJoin(){
   var nameEl = $('#joinName'), phoneEl = $('#joinPhone');
   var reqEl = $('#joinConsentRequired'), optEl = $('#joinConsentMarketing'), errEl = $('#joinErr');
@@ -1983,6 +2093,9 @@ document.addEventListener('click', function(e){
     case 'reset-demo':
       handleReset(el);
       break;
+    case 'reset-content':
+      handleResetContent(el);
+      break;
   }
 });
 document.addEventListener('submit', function(e){
@@ -1993,6 +2106,7 @@ document.addEventListener('submit', function(e){
   else if(f.dataset.form === 'invite') submitInvite();
   else if(f.dataset.form === 'promote') submitPromote();
   else if(f.dataset.form === 'pin') submitPin();
+  else if(f.dataset.form === 'content') submitContent();
 });
 document.addEventListener('input', function(e){
   var t = e.target;
@@ -2011,6 +2125,7 @@ document.addEventListener('input', function(e){
     var re4 = $('#refErr'); if(re4) re4.textContent = '';
   }
   if(t && t.id === 'refName'){ var re5 = $('#refErr'); if(re5) re5.textContent = ''; }
+  if(t && t.id && t.id.indexOf('edit') === 0){ var ce = $('#contentErr'); if(ce) ce.textContent = ''; }
 });
 document.addEventListener('change', function(e){
   if(!e.target || !e.target.id) return;
