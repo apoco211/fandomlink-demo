@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>빌더 로스터스 · 친구 소개 혜택</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#f6f1e8; --card:#fffaf2; --ink:#2f2118; --muted:#7a6a5f;
+    --brand:#b6472d; --brand-dark:#963822; --line:#e7dacb; --ok:#2e7d4f;
+  }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  main{width:min(430px,100%); margin:0 auto; padding:28px 20px 112px}
+  body.demo-mode main{padding-bottom:156px}
+  .view{display:none}
+  .view.active{display:block}
+  .eyebrow{margin:0 0 10px; color:var(--brand); font-size:14px; font-weight:800; letter-spacing:.02em}
+  h1{margin:0; font-size:40px; line-height:1.12; letter-spacing:-.04em; word-break:keep-all; overflow-wrap:anywhere}
+  h2{margin:0; font-size:32px; line-height:1.2; letter-spacing:-.035em; word-break:keep-all; overflow-wrap:anywhere}
+  .lead{margin:14px 0 0; color:var(--muted); font-size:18px; line-height:1.55; word-break:keep-all; overflow-wrap:anywhere}
+  .card{
+    margin-top:28px; padding:26px 22px; background:var(--card);
+    border:1px solid var(--line); border-radius:24px;
+    box-shadow:0 14px 34px rgba(80,48,28,.08);
+  }
+  .benefit-big{font-size:72px; line-height:1; font-weight:900; letter-spacing:-.05em; color:var(--brand)}
+  .benefit-text{margin:10px 0 0; font-size:20px; font-weight:800; overflow-wrap:anywhere}
+  /* benefit 에 %가 없을 때(예: 아메리카노 1잔 무료, 3,000원 할인): 큰 % 자리를 숨기고 혜택 문구를 제목처럼 */
+  .no-percent .benefit-big{display:none}
+  .no-percent .benefit-hero{
+    margin-top:0; font-size:30px; line-height:1.22; font-weight:900;
+    letter-spacing:-.03em; color:var(--brand); word-break:keep-all;
+  }
+  .sub{margin:8px 0 0; color:var(--muted); font-size:15px; line-height:1.5}
+  button{font:inherit; cursor:pointer}
+  .primary,.secondary{
+    width:100%; min-height:58px; margin-top:22px; border-radius:16px;
+    font-size:18px; font-weight:850;
+  }
+  .primary{border:0; background:var(--brand); color:#fff}
+  .primary:active{background:var(--brand-dark)}
+  .primary:disabled{background:#cbb9aa; cursor:default}
+  .secondary{border:1px solid var(--line); background:#fff; color:var(--ink)}
+  .steps{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:8px;
+    margin-top:22px; text-align:center; color:var(--muted); font-size:13px; line-height:1.4;
+  }
+  .steps b{
+    display:grid; place-items:center; width:28px; height:28px; margin:0 auto 7px;
+    border-radius:50%; background:#eadfce; color:var(--brand); font-size:14px;
+  }
+  .text-btn{
+    display:block; margin:20px auto 0; padding:8px; border:0; background:none;
+    color:var(--muted); font-size:15px; font-weight:700; text-decoration:underline;
+    text-underline-offset:4px;
+  }
+  .back{margin:0 0 22px; padding:0; border:0; background:none; color:var(--muted); font-weight:750}
+  label{display:block; margin-top:20px; font-size:15px; font-weight:800}
+  input[type="text"],input[type="tel"]{
+    width:100%; height:56px; margin-top:8px; padding:0 16px;
+    border:1px solid var(--line); border-radius:14px; background:#fff;
+    color:var(--ink); font-size:17px; outline:none;
+  }
+  input:focus{border-color:var(--brand); box-shadow:0 0 0 3px rgba(182,71,45,.14)}
+  .check{display:flex; gap:10px; align-items:flex-start; margin-top:18px; font-weight:650; line-height:1.45}
+  .check input{width:20px; height:20px; margin:1px 0 0; accent-color:var(--brand); flex:0 0 auto}
+  .error{min-height:22px; margin:12px 0 0; color:#b3261e; font-size:14px; font-weight:700}
+  .coupon{position:relative; overflow:hidden; text-align:center; border:2px dashed #d8bda6}
+  .status{
+    display:inline-block; margin-top:18px; padding:7px 13px; border-radius:999px;
+    background:#e4f2e8; color:var(--ok); font-weight:900;
+  }
+  .status.used{background:#eee7df; color:var(--muted)}
+  .code{margin-top:18px; font-size:24px; font-weight:900; letter-spacing:.12em}
+  .coupon-meta{margin-top:8px; color:var(--muted); line-height:1.55; overflow-wrap:anywhere}
+  .stamp{
+    position:absolute; top:34px; right:-34px; transform:rotate(18deg);
+    padding:8px 42px; border:3px solid var(--brand); color:var(--brand);
+    font-size:20px; font-weight:950; letter-spacing:.08em; background:rgba(255,250,242,.88);
+  }
+  .progress{height:12px; margin-top:18px; overflow:hidden; border-radius:999px; background:#eadfce}
+  .progress i{display:block; height:100%; width:0; border-radius:inherit; background:var(--brand); transition:width .3s}
+  .dots{display:flex; gap:6px; margin-top:14px}
+  .dots span{width:100%; height:8px; border-radius:999px; background:#eadfce}
+  .dots span.on{background:var(--brand)}
+  .link-box{
+    width:100%; margin-top:10px; padding:15px; overflow:hidden;
+    border:1px solid var(--line); border-radius:14px; background:#fff;
+    color:var(--muted); font-size:14px; white-space:nowrap; text-overflow:ellipsis;
+  }
+  .ref-card{text-align:center}
+  .ref-name{font-size:28px; font-weight:900; letter-spacing:-.03em; overflow-wrap:anywhere}
+  .hidden{display:none!important}
+  nav{
+    position:fixed; left:50%; bottom:0; transform:translateX(-50%);
+    width:min(430px,100%); display:grid; grid-template-columns:repeat(3,1fr);
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(255,250,242,.96); border-top:1px solid var(--line);
+    backdrop-filter:blur(10px);
+  }
+  nav button{border:0; background:none; padding:9px 4px; color:var(--muted); font-size:14px; font-weight:800}
+  nav button.active{color:var(--brand)}
+  .preview{margin-top:34px; text-align:center; color:#a08d7d; font-size:12px}
+  .preview button{border:0; background:none; color:inherit; text-decoration:underline; font-size:12px}
+  /* 시연용 직원 확인 컨트롤: 고객 기본 화면에선 숨기고 ?demo=1 일 때만 하단의 작고 접힌 시연바로 노출 */
+  .demo-bar{
+    position:fixed; left:50%; bottom:calc(66px + env(safe-area-inset-bottom));
+    transform:translateX(-50%); width:min(430px,100%); padding:0 20px; z-index:6;
+  }
+  .demo-bar details{
+    background:rgba(47,33,24,.94); color:#fff; border-radius:14px;
+    box-shadow:0 10px 24px rgba(47,33,24,.28); font-size:13px;
+  }
+  .demo-bar summary{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:10px 14px; font-weight:800; cursor:pointer; list-style:none;
+  }
+  .demo-bar summary::-webkit-details-marker{display:none}
+  .demo-bar summary::after{content:"▾"; opacity:.8; transition:transform .2s}
+  .demo-bar details[open] summary::after{transform:rotate(180deg)}
+  .demo-bar__body{padding:2px 14px 12px}
+  .demo-bar__note{margin:0 0 8px; color:#e2d6ca; font-size:12px; line-height:1.5}
+  .demo-bar__btn{
+    width:100%; min-height:44px; border:0; border-radius:10px;
+    background:#fff; color:var(--ink); font-size:14px; font-weight:800;
+  }
+  .demo-bar__btn:disabled{opacity:.55; cursor:default}
+  .toast{
+    position:fixed; left:50%; bottom:92px; transform:translate(-50%,16px);
+    padding:12px 18px; border-radius:999px; background:var(--ink); color:#fff;
+    font-weight:750; opacity:0; pointer-events:none; transition:.25s; white-space:nowrap;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<main>
+  <!-- 첫 방문 홈 -->
+  <section id="view-home" class="view">
+    <p class="eyebrow">친구 소개 혜택</p>
+    <h1 data-shop>빌더 로스터스</h1>
+    <p class="lead"><span data-benefit>첫 방문 10% 할인</span> 받으세요.<br>입력하면 바로 발급돼요.</p>
+
+    <div class="card">
+      <div class="benefit-big" data-benefit-big>10%</div>
+      <p class="benefit-text benefit-hero" data-benefit>첫 방문 10% 할인</p>
+      <p class="sub">내 이름과 휴대폰 번호만 입력하면 됩니다.</p>
+      <button id="homeCta" class="primary" type="button">10% 할인받기</button>
+    </div>
+
+    <div class="steps" aria-label="이용 방법">
+      <div><b>1</b>이름·번호 입력</div>
+      <div><b>2</b>카운터에 제시</div>
+      <div><b>3</b>친구에게 소개</div>
+    </div>
+
+    <button id="alreadyBtn" class="text-btn" type="button">이미 할인권이 있어요</button>
+    <p class="preview">시안 프리뷰 ·
+      <button id="previewFriendBtn" type="button">친구 링크로 열기</button> ·
+      <button id="demoToggleBtn" type="button">시연 도구 켜기</button> ·
+      <button id="resetBtn" type="button">처음부터 다시</button>
+    </p>
+  </section>
+
+  <!-- 첫 손님 혜택 받기 -->
+  <section id="view-join" class="view">
+    <button class="back" data-go="home" type="button">← 뒤로</button>
+    <p class="eyebrow" data-shop>빌더 로스터스</p>
+    <h2><span data-benefit>첫 방문 10% 할인</span> 받기</h2>
+    <p class="lead">본인 정보만 입력해 주세요.<br>입력 즉시 할인권이 발급됩니다.</p>
+
+    <form id="joinForm" novalidate>
+      <label for="myName">내 이름</label>
+      <input id="myName" type="text" autocomplete="name" maxlength="20" placeholder="예: 김민지">
+
+      <label for="myPhone">내 휴대폰 번호</label>
+      <input id="myPhone" type="tel" autocomplete="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000">
+
+      <label class="check">
+        <input id="agreeRequired" type="checkbox">
+        <span>[필수] 할인권 발급과 소개 현황 확인을 위한 이름·휴대폰 번호 수집에 동의합니다.</span>
+      </label>
+      <label class="check">
+        <input id="agreeEvent" type="checkbox">
+        <span>[선택] 특별 이벤트 안내를 받아도 좋아요.</span>
+      </label>
+
+      <p id="joinError" class="error" role="alert"></p>
+      <button class="primary" type="submit">할인권 발급받기</button>
+    </form>
+  </section>
+
+  <!-- 내 할인권 -->
+  <section id="view-coupon" class="view">
+    <p class="eyebrow" data-shop>빌더 로스터스</p>
+    <h2>내 할인권</h2>
+    <p class="lead">계산할 때 이 화면을 보여주세요.</p>
+
+    <div id="couponEmpty" class="card hidden">
+      <p class="benefit-text">아직 할인권이 없어요</p>
+      <p class="sub">이름과 휴대폰 번호를 입력하면 바로 발급됩니다.</p>
+      <button class="primary" data-go="join" type="button">할인받기</button>
+    </div>
+
+    <div id="couponCard" class="card coupon hidden">
+      <div id="usedStamp" class="stamp hidden">사용 완료</div>
+      <div class="benefit-big" data-benefit-big>10%</div>
+      <p class="benefit-text benefit-hero" data-benefit>첫 방문 10% 할인</p>
+      <span id="couponStatus" class="status">사용 가능</span>
+      <div id="couponCode" class="code">FL-0000</div>
+      <p id="couponMeta" class="coupon-meta"></p>
+    </div>
+
+    <button id="shareFromCouponBtn" class="primary hidden" type="button">친구에게 10% 선물하기</button>
+    <!-- 직원 확인(시연용) 버튼은 고객 기본 화면에서 숨김 → ?demo=1 일 때 하단 시연바(#demoBar)에 표시 -->
+  </section>
+
+  <!-- 친구 소개 + 소개 현황 -->
+  <section id="view-share" class="view">
+    <p class="eyebrow" data-shop>빌더 로스터스</p>
+    <h2>친구에게 <span data-benefit-big>10%</span> 선물하기</h2>
+    <p class="lead">친구가 방문하면 내 소개 현황에 1명이 쌓여요.</p>
+
+    <div id="shareGate" class="card hidden">
+      <p class="benefit-text">먼저 내 할인권을 받아주세요</p>
+      <p class="sub">내 이름으로 된 소개 링크가 만들어집니다.</p>
+      <button class="primary" data-go="join" type="button">할인받기</button>
+    </div>
+
+    <div id="shareMain" class="hidden">
+      <div class="card">
+        <p class="benefit-text">친구 방문 <span id="visitCount">0</span>/10명</p>
+        <p class="sub">10명이 방문하면 3만 원 상품권을 드려요.</p>
+        <div class="progress"><i id="progressBar"></i></div>
+        <div id="progressDots" class="dots"></div>
+      </div>
+
+      <label for="shareLink">내 소개 링크</label>
+      <div id="shareLink" class="link-box"></div>
+      <button id="nativeShareBtn" class="primary" type="button">친구에게 보내기</button>
+      <button id="copyBtn" class="secondary" type="button">링크 복사하기</button>
+      <p class="sub" style="text-align:center">친구는 전화번호 없이 이름만 입력하면 할인권을 받아요.</p>
+    </div>
+  </section>
+
+  <!-- 소개 링크로 온 친구 -->
+  <section id="view-friend" class="view">
+    <p class="eyebrow" data-shop>빌더 로스터스</p>
+    <h2><span id="friendTitleWho">친구가 보낸</span><br><span data-benefit>첫 방문 10% 할인</span></h2>
+    <p class="lead">소개해 준 분이 맞는지 확인해 주세요.</p>
+
+    <div class="card ref-card">
+      <p class="sub">소개해 준 분</p>
+      <p id="refName" class="ref-name">민지</p>
+      <p id="refLast4" class="sub"></p>
+      <button id="confirmRefBtn" class="primary" type="button">네, 맞아요</button>
+      <button id="wrongRefBtn" class="text-btn" type="button">소개자가 달라요</button>
+    </div>
+
+    <form id="friendForm" class="hidden" novalidate>
+      <label for="friendName">내 이름 또는 별명</label>
+      <input id="friendName" type="text" autocomplete="name" maxlength="20" placeholder="예: 지훈">
+      <p class="sub">전화번호는 입력하지 않아요.</p>
+      <p id="friendError" class="error" role="alert"></p>
+      <button class="primary" type="submit">할인권 받기</button>
+    </form>
+  </section>
+</main>
+
+<nav aria-label="주요 메뉴">
+  <button data-nav="home" type="button">홈</button>
+  <button data-nav="coupon" type="button">내 할인권</button>
+  <button data-nav="share" type="button">친구 소개</button>
+</nav>
+
+<!-- ?demo=1 일 때만 보이는 작고 접힌 시연용 바 (직원 확인 버튼 분리) -->
+<div id="demoBar" class="demo-bar hidden" aria-label="시연 도구">
+  <details>
+    <summary>시연 도구 · 직원 확인</summary>
+    <div class="demo-bar__body">
+      <p class="demo-bar__note">시연용 버튼입니다. 실제 운영에서는 직원·사장님 화면에서 확인합니다.</p>
+      <button id="useBtn" class="demo-bar__btn" type="button">직원 확인 · 사용 완료로 표시</button>
+    </div>
+  </details>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var params = new URLSearchParams(location.search);
+  var shop = (params.get("shop") || "빌더 로스터스").trim().slice(0, 40) || "빌더 로스터스";
+  var benefit = (params.get("benefit") || "첫 방문 10% 할인").trim().slice(0, 60) || "첫 방문 10% 할인";
+  var ref = (params.get("ref") || "").trim().slice(0, 20);
+  var refLast4 = (params.get("last4") || "").replace(/\D/g, "").slice(-4);
+  var isDemo = params.get("demo") === "1";
+  var percentMatch = benefit.match(/\d+(?:\.\d+)?\s*[%％]/);
+  var hasPercent = !!percentMatch;
+  var benefitBig = hasPercent ? percentMatch[0].replace(/\s/g, "").replace(/％/g, "%") : "혜택";
+  var storageKey = "fandomlink-simple:" + shop;
+
+  var state = loadState();
+
+  function loadState(){
+    try{
+      return JSON.parse(localStorage.getItem(storageKey)) || {};
+    }catch(e){
+      return {};
+    }
+  }
+  function saveState(){
+    try{ localStorage.setItem(storageKey, JSON.stringify(state)); }catch(e){}
+  }
+  function $(id){ return document.getElementById(id); }
+  function digits(value){ return value.replace(/\D/g, ""); }
+
+  document.title = shop + " · 친구 소개 혜택";
+  document.body.classList.toggle("no-percent", !hasPercent);
+  document.body.classList.toggle("demo-mode", isDemo);
+  $("demoBar").classList.toggle("hidden", !isDemo);
+  document.querySelectorAll("[data-shop]").forEach(function(el){ el.textContent = shop; });
+  document.querySelectorAll("[data-benefit]").forEach(function(el){ el.textContent = benefit; });
+  document.querySelectorAll("[data-benefit-big]").forEach(function(el){ el.textContent = benefitBig; });
+
+  function show(view){
+    document.querySelectorAll(".view").forEach(function(el){
+      el.classList.toggle("active", el.id === "view-" + view);
+    });
+    var navView = (view === "join" || view === "friend") ? "home" : view;
+    document.querySelectorAll("[data-nav]").forEach(function(btn){
+      btn.classList.toggle("active", btn.dataset.nav === navView);
+    });
+    window.scrollTo(0, 0);
+    render();
+  }
+
+  function toast(message){
+    var el = $("toast");
+    el.textContent = message;
+    el.classList.add("show");
+    setTimeout(function(){ el.classList.remove("show"); }, 2200);
+  }
+
+  function buildLink(refName, last4, withDemo){
+    var base = location.href.split(/[?#]/)[0];
+    var q = new URLSearchParams();
+    q.set("shop", shop);
+    q.set("benefit", benefit);
+    if(refName) q.set("ref", refName);
+    if(last4) q.set("last4", last4);
+    if(withDemo) q.set("demo", "1");
+    return base + "?" + q.toString();
+  }
+
+  function activeCoupon(){
+    return state.active === "guest" ? state.guest : state.me;
+  }
+
+  function render(){
+    $("homeCta").textContent = state.me
+      ? "내 할인권 보기"
+      : (hasPercent ? benefitBig + " 할인받기" : "할인권 받기");
+    $("shareFromCouponBtn").textContent = "친구에게 " + benefitBig + " 선물하기";
+    $("friendTitleWho").textContent = ref ? ref + " 님이 보낸" : "친구가 보낸";
+
+    var coupon = activeCoupon();
+    $("couponEmpty").classList.toggle("hidden", !!coupon);
+    $("couponCard").classList.toggle("hidden", !coupon);
+    $("shareFromCouponBtn").classList.toggle("hidden", !coupon);
+
+    var useBtn = $("useBtn");
+    if(!coupon){
+      useBtn.disabled = true;
+      useBtn.textContent = "확인할 할인권이 없어요";
+    }else if(coupon.used){
+      useBtn.disabled = true;
+      useBtn.textContent = "이미 사용 완료된 할인권입니다";
+    }else{
+      useBtn.disabled = false;
+      useBtn.textContent = "직원 확인 · 사용 완료로 표시";
+    }
+
+    if(coupon){
+      $("couponCode").textContent = coupon.code;
+      $("couponMeta").textContent = shop + " · " + coupon.name + "님";
+      $("couponStatus").textContent = coupon.used ? "사용 완료" : "사용 가능";
+      $("couponStatus").classList.toggle("used", !!coupon.used);
+      $("usedStamp").classList.toggle("hidden", !coupon.used);
+    }
+
+    var visits = Math.min(10, state.visits || 0);
+    $("shareGate").classList.toggle("hidden", !!state.me);
+    $("shareMain").classList.toggle("hidden", !state.me);
+    $("visitCount").textContent = visits;
+    $("progressBar").style.width = (visits * 10) + "%";
+
+    var dots = $("progressDots");
+    dots.innerHTML = "";
+    for(var i = 0; i < 10; i++){
+      var dot = document.createElement("span");
+      if(i < visits) dot.className = "on";
+      dots.appendChild(dot);
+    }
+
+    if(state.me){
+      $("shareLink").textContent = buildLink(state.me.name, digits(state.me.phone).slice(-4), false);
+    }
+
+    $("refName").textContent = ref || "친구";
+    $("refLast4").textContent = refLast4 ? "휴대폰 뒷자리 " + refLast4 : "";
+  }
+
+  document.querySelectorAll("[data-go]").forEach(function(btn){
+    btn.addEventListener("click", function(){ show(btn.dataset.go); });
+  });
+  document.querySelectorAll("[data-nav]").forEach(function(btn){
+    btn.addEventListener("click", function(){ show(btn.dataset.nav); });
+  });
+
+  $("homeCta").addEventListener("click", function(){
+    show(state.me ? "coupon" : "join");
+  });
+  $("alreadyBtn").addEventListener("click", function(){
+    show(activeCoupon() ? "coupon" : "join");
+  });
+  $("shareFromCouponBtn").addEventListener("click", function(){
+    show(state.me ? "share" : "join");
+  });
+
+  $("joinForm").addEventListener("submit", function(event){
+    event.preventDefault();
+    var name = $("myName").value.trim();
+    var phone = digits($("myPhone").value);
+    var error = $("joinError");
+
+    if(!name){ error.textContent = "이름을 입력해 주세요."; $("myName").focus(); return; }
+    if(phone.length < 10){ error.textContent = "휴대폰 번호를 확인해 주세요."; $("myPhone").focus(); return; }
+    if(!$("agreeRequired").checked){ error.textContent = "필수 동의가 필요해요."; return; }
+
+    error.textContent = "";
+    state.me = {
+      name: name,
+      phone: phone,
+      code: "FL-" + phone.slice(-4),
+      used: false,
+      eventAgree: $("agreeEvent").checked
+    };
+    state.active = "me";
+    saveState();
+    show("coupon");
+    toast("할인권이 발급됐어요");
+  });
+
+  $("confirmRefBtn").addEventListener("click", function(){
+    $("friendForm").classList.remove("hidden");
+    $("confirmRefBtn").textContent = "확인했어요";
+    $("confirmRefBtn").disabled = true;
+    $("friendName").focus();
+  });
+  $("wrongRefBtn").addEventListener("click", function(){ show("home"); });
+
+  $("friendForm").addEventListener("submit", function(event){
+    event.preventDefault();
+    var name = $("friendName").value.trim();
+    if(!name){
+      $("friendError").textContent = "이름 또는 별명을 입력해 주세요.";
+      $("friendName").focus();
+      return;
+    }
+    $("friendError").textContent = "";
+    state.guest = {
+      name: name,
+      ref: ref,
+      refLast4: refLast4,
+      code: "FL-" + Math.floor(1000 + Math.random() * 9000),
+      used: false,
+      counted: false
+    };
+    state.active = "guest";
+    saveState();
+    show("coupon");
+    toast("할인권이 발급됐어요");
+  });
+
+  $("useBtn").addEventListener("click", function(){
+    var coupon = activeCoupon();
+    if(!coupon || coupon.used) return;
+    coupon.used = true;
+
+    if(state.active === "guest" && state.me && !coupon.counted &&
+       coupon.ref === state.me.name &&
+       coupon.refLast4 === digits(state.me.phone).slice(-4)){
+      state.visits = Math.min(10, (state.visits || 0) + 1);
+      coupon.counted = true;
+    }
+    saveState();
+    render();
+    toast("사용 완료로 표시했어요");
+  });
+
+  function copyLink(){
+    var link = $("shareLink").textContent;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(link).then(function(){
+        toast("소개 링크를 복사했어요");
+      }).catch(function(){ fallbackCopy(link); });
+    }else{
+      fallbackCopy(link);
+    }
+  }
+  function fallbackCopy(text){
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    try{ document.execCommand("copy"); toast("소개 링크를 복사했어요"); }
+    catch(e){ toast("링크를 길게 눌러 복사해 주세요"); }
+    area.remove();
+  }
+
+  $("copyBtn").addEventListener("click", copyLink);
+  $("nativeShareBtn").addEventListener("click", function(){
+    var link = $("shareLink").textContent;
+    var text = shop + " " + benefit + " 혜택을 보냈어요.";
+    if(navigator.share){
+      navigator.share({ title: shop, text: text, url: link }).catch(function(){});
+    }else{
+      copyLink();
+    }
+  });
+
+  $("previewFriendBtn").addEventListener("click", function(){
+    if(state.me){
+      location.href = buildLink(state.me.name, digits(state.me.phone).slice(-4), isDemo);
+    }else{
+      location.href = buildLink("민지", "1234", isDemo);
+    }
+  });
+  $("demoToggleBtn").addEventListener("click", function(){
+    var q = new URLSearchParams(location.search);
+    if(isDemo){ q.delete("demo"); } else { q.set("demo", "1"); }
+    var qs = q.toString();
+    location.href = location.href.split(/[?#]/)[0] + (qs ? "?" + qs : "");
+  });
+  $("resetBtn").addEventListener("click", function(){
+    if(confirm("이 시안의 입력 내용을 처음부터 다시 시작할까요?")){
+      try{ localStorage.removeItem(storageKey); }catch(e){}
+      location.href = buildLink("", "", false);
+    }
+  });
+
+  show(ref ? "friend" : "home");
+})();
+</script>
+</body>
+</html>
