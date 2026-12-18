@@ -105,8 +105,9 @@
   }
   nav button{border:0; background:none; padding:9px 4px; color:var(--muted); font-size:14px; font-weight:800}
   nav button.active{color:var(--brand)}
-  .preview{margin-top:34px; text-align:center; color:#a08d7d; font-size:12px}
+  .preview{margin-top:34px; text-align:center; color:#a08d7d; font-size:12px; line-height:1.9}
   .preview button{border:0; background:none; color:inherit; text-decoration:underline; font-size:12px}
+  .preview a{color:inherit; text-decoration:underline; text-underline-offset:2px; white-space:nowrap}
   /* 시연용 직원 확인 컨트롤: 고객 기본 화면에선 숨기고 ?demo=1 일 때만 하단의 작고 접힌 시연바로 노출 */
   .demo-bar{
     position:fixed; left:50%; bottom:calc(66px + env(safe-area-inset-bottom));
@@ -163,7 +164,8 @@
     <p class="preview">시안 프리뷰 ·
       <button id="previewFriendBtn" type="button">친구 링크로 열기</button> ·
       <button id="demoToggleBtn" type="button">시연 도구 켜기</button> ·
-      <button id="resetBtn" type="button">처음부터 다시</button>
+      <button id="resetBtn" type="button">처음부터 다시</button> ·
+      <a href="https://pf.kakao.com/_NuxbDX/chat" target="_blank" rel="noopener noreferrer">내 가게 적용 카톡 문의</a>
     </p>
   </section>
 
